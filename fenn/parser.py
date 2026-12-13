@@ -45,6 +45,17 @@ class Parser:
             self._config_file,
         )
 
+    def _config_not_a_mapping(self) -> None:
+        logger.exception(
+            f"Configuration file {self._config_file} is empty or its top level "
+            "is not a mapping (expected YAML key-value pairs)."
+        )
+
+        raise TypeError(
+            f"Configuration file {self._config_file} is empty or its top level "
+            "is not a mapping (expected YAML key-value pairs)."
+        )
+
     def load_configuration(self) -> Any:
         """Loads the YAML configuration into the _args dictionary."""
 
@@ -53,7 +64,12 @@ class Parser:
 
         # File exists → load YAML
         with open(self._config_file) as f:
-            self._args = yaml.safe_load(f)
+            loaded = yaml.safe_load(f)
+
+            if not isinstance(loaded, dict):
+                self._config_not_a_mapping()
+
+            self._args = loaded
             self._args["project"] = self._config_file.stem
 
         return self._args
